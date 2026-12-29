@@ -3,6 +3,7 @@
 !app.py
 !face.py
 !ballot.py
+!enrollment.py
 !templates/
 !templates/*.html
 !static/

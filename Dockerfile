@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
     && useradd -m voter && mkdir /data && mkdir -p /home/voter/.deepface && chown voter:voter /data /home/voter/.deepface
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py ballot.py face.py ./
+COPY app.py ballot.py enrollment.py face.py ./
 COPY templates/ templates/
 COPY static/ static/
 USER voter

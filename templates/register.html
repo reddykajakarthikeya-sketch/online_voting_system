@@ -1,10 +1,11 @@
 {% extends 'auth.html' %}
 {% block title %}Register{% endblock %}
 {% block form %}
-<h1>Create account</h1>
-<p>Register to take part in the election.</p>
-<form action="/register" method="post">
+<h1>{{ "Verify your account" if existing else "Create account" }}</h1>
+<p>Use your details from the approved college roster.</p>
+<form action="{{ request.path }}" method="post">
     {{ token() }}
+    {% if not existing %}
     <div class="names">
         <label>First name<input name="firstname" autocomplete="given-name" maxlength="50" required></label>
         <label>Last name<input name="lastname" autocomplete="family-name" maxlength="50" required></label>
@@ -12,7 +13,10 @@
     <label for="username">Username</label>
     <div class="field">{{ icon('user') }}<input id="username" name="username" autocomplete="username" minlength="3" maxlength="50" placeholder="Choose a username" required></div>
     {% include 'password.html' %}
-    <button class="primary">Create account {{ icon('arrow') }}</button>
+    {% endif %}
+    <label>Roll number<input name="roll" maxlength="32" autocomplete="off" required></label>
+    <label>College email<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
+    <button class="primary">Send verification code {{ icon('arrow') }}</button>
 </form>
-<div class="switch">Already registered? <a href="/">Sign in</a></div>
+{% if not existing %}<div class="switch">Already registered? <a href="/">Sign in</a></div>{% endif %}
 {% endblock %}

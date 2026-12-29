@@ -1,0 +1,21 @@
+services:
+  voting:
+    environment:
+      VOTING_HTTPS: "1"
+      VOTING_TRUST_CADDY: "1"
+  proxy:
+    image: caddy:2-alpine
+    depends_on:
+      - voting
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      VOTING_DOMAIN: ${VOTING_DOMAIN:?Set VOTING_DOMAIN to the public DNS name}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+volumes:
+  certificates:
+  caddy_config:

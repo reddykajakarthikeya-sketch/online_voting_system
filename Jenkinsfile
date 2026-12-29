@@ -89,6 +89,7 @@ pipeline {
                     xcopy /Y /E /I "templates" "C:\\deploy\\online_voting_system\\templates"
                     xcopy /Y /I "static\\*.*" "C:\\deploy\\online_voting_system\\static"
                     copy /Y "app.py" "C:\\deploy\\online_voting_system\\app.py"
+                    copy /Y "enrollment.py" "C:\\deploy\\online_voting_system\\enrollment.py"
                     copy /Y "ballot.py" "C:\\deploy\\online_voting_system\\ballot.py"
                     copy /Y "face.py" "C:\\deploy\\online_voting_system\\face.py"
                     copy /Y "requirements.txt" "C:\\deploy\\online_voting_system\\requirements.txt"

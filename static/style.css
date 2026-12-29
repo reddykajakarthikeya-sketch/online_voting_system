@@ -107,18 +107,18 @@ label,.stub strong { display:block; font-weight:600; font-size:.91rem }
 label:not(:first-child),.names { margin-top:19px }
 .names { display:grid; grid-template-columns:1fr 1fr; gap:12px }
 .names label { margin:0; min-width:0 }
-input:not([type=radio]) {
+input:not([type=radio],[type=checkbox]) {
   width:100%; min-width:0; max-width:100%; appearance:none; display:block; height:52px; border:1px solid var(--line);
   border-radius:8px; background:var(--input); padding:0 15px; margin-top:8px; font-size:1rem; font-weight:400;
   transition:border-color .2s,box-shadow .2s;
 }
 input::placeholder { color:var(--muted); opacity:.86; font-size:.94rem }
-input:not([type=radio]):focus { outline:none; border-color:var(--action); box-shadow:0 0 0 4px var(--wash) }
+input:not([type=radio],[type=checkbox]):focus { outline:none; border-color:var(--action); box-shadow:0 0 0 4px var(--wash) }
 .field { position:relative; color:var(--muted) }
 .field>svg,.reveal { position:absolute; top:50%; transform:translateY(-50%) }
 .field>svg { left:15px; pointer-events:none }
 .field:focus-within>svg,.reveal[aria-label="Hide password"] { color:var(--action) }
-.field input:not([type=radio]) { padding-left:46px; color:var(--ink) }
+.field input:not([type=radio],[type=checkbox]) { padding-left:46px; color:var(--ink) }
 .field #password { padding-right:52px }
 .reveal { right:4px }
 .primary,.secondary,#camera-start {
@@ -168,7 +168,7 @@ button:disabled { opacity:.62; cursor:not-allowed; box-shadow:none }
 .remove { margin-left:auto }
 .remove button { color:var(--red); border-color:transparent }
 .add { gap:10px; margin-top:20px }
-.add input:not([type=radio]) { margin:0; height:48px }
+.add input:not([type=radio],[type=checkbox]) { margin:0; height:48px }
 details { margin-top:22px; font-size:.9rem; overflow-wrap:anywhere }
 summary { cursor:pointer; color:var(--action); font-weight:600 }
 
@@ -248,7 +248,7 @@ code { display:block; margin:8px 0; color:var(--action); overflow-wrap:anywhere;
   .auth p { margin-top:6px; font-size:.93rem }
   .switch { margin-top:14px; font-size:.86rem }
   .primary { margin-top:20px }
-  input:not([type=radio]) { height:48px }
+  input:not([type=radio],[type=checkbox]) { height:48px }
   .names,label:not(:first-child) { margin-top:15px }
   .names label { margin:0 }
   .pane { padding:20px }
@@ -273,3 +273,8 @@ code { display:block; margin:8px 0; color:var(--action); overflow-wrap:anywhere;
   .top nav,footer,.switch,button.primary,.seal { display:none }
   .panel { box-shadow:none; animation:none }
 }
+
+textarea,select { display:block; margin-top:8px; width:100%; font:inherit; color:var(--ink); background:var(--input); border:1px solid var(--line); border-radius:8px; padding:12px; resize:vertical }
+.next { margin-top:24px }
+.eyebrow { overflow-wrap:anywhere }
+.results h2 { font-size:1rem; color:var(--muted); margin-bottom:16px }

@@ -133,3 +133,14 @@ if (voteForm) {
         video.srcObject.getTracks().forEach(track => track.stop());
     });
 }
+
+const units = document.getElementById('units');
+if (units) {
+    const labels = Array.from(document.querySelectorAll('[data-share]'));
+    const counts = labels.map(label => label.textContent);
+    units.addEventListener('change', () => {
+        labels.forEach((label, i) => {
+            label.textContent = units.value === 'percent' ? label.dataset.share : counts[i];
+        });
+    });
+}

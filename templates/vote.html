@@ -3,12 +3,12 @@
 {% block body %}
 <div class="workspace">
     <div class="heading">
-        <div><div class="eyebrow">Election</div><h1>Your ballot</h1></div>
+        <div><div class="eyebrow">{{ current.election_name }}</div><h1>Your ballot</h1></div>
         {% if is_open %}<div class="timer">{{ icon('clock') }} Time left <strong id="countdown">…</strong></div>{% endif %}
     </div>
     {% if is_open and not has_voted %}
     <form action="/cast_vote" method="post" id="vote-form" class="columns">
-        {{ token() }}
+        {{ token() }}<input type="hidden" name="election_id" value="{{ current.election_id }}">
         <fieldset class="panel pane">
             <legend class="sr">Choose one candidate</legend>
             <h2><span class="step">1</span>Choose a candidate</h2>
@@ -25,7 +25,7 @@
         </fieldset>
         <section class="panel pane">
             <h2><span class="step">2</span>Face check</h2>
-            <p class="small">We check for duplicate votes and spoofing. An encrypted face vector stays linked to your account until the demo database is deleted.</p>
+            <p class="small">We check for duplicate votes and spoofing. An encrypted face vector stays linked to your account until the next election starts or the database is removed.</p>
             <div class="preview">
                 <video id="camera-preview" autoplay playsinline muted aria-label="Camera preview"></video>
                 <button type="button" id="camera-start">{{ icon('camera') }} Enable camera</button>

@@ -1,8 +1,8 @@
 {% extends 'auth.html' %}
 {% block title %}Verification{% endblock %}
 {% block form %}
-<h1>Verify your phone</h1>
-<p>Enter the code for {{ username }}.</p>
+<h1>Verify your email</h1>
+<p>Enter the code sent to your college email. It expires in 10 minutes.</p>
 <form method="post">
     {{ token() }}
     <label>Six-digit code<input name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
