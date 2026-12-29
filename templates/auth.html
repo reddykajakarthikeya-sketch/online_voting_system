@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block body %}
+<section class="auth panel">
+    <div class="poster" aria-hidden="true">
+        <div class="slogan">Your voice.<br><em>Your vote.</em></div>
+        {% include 'illustration.html' %}
+    </div>
+    <div class="auth-content">
+        <div class="eyebrow">Voter portal</div>
+        {% block form %}{% endblock %}
+    </div>
+</section>
+{% endblock %}

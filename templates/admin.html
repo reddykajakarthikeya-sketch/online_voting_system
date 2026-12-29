@@ -1,84 +1,57 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Multi-Manager</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script>
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-        function toggleTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', currentTheme);
-            localStorage.setItem('theme', currentTheme);
-        }
-    </script>
-</head>
-<body>
-<button class="theme-toggle-btn" onclick="toggleTheme()">🌗 Theme</button>
-
-<div class="container admin-container">
-    <h2>🛠️ System Command Center</h2>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <ul class="flash-messages">
-        {% for category, message in messages %}
-          <li class="flash-message flash-{{ category }}">{{ message }}</li>
-        {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
-
-    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-        <!-- Candidates Panel -->
-        <div style="flex: 1; min-width: 280px; background: var(--input-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color);">
-            <h3 style="margin-top:0;">👥 Candidate Roster</h3>
-            <ul style="list-style: none; padding:0;">
-                {% for c in candidates %}
-                <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--container-bg); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 8px;">
-                    <div><img src="{{ url_for('static', filename="default.svg" if c.avatar_file == "default.png" else c.avatar_file) }}" style="width:24px; height:24px; border-radius:50%; vertical-align:middle; margin-right:8px;"><strong>{{ c.name }}</strong></div>
-                    {% if opened and not count %}<form action="/admin/candidate/delete/{{ c.id }}" method="POST" style="margin:0;" onsubmit="return confirm('Delete candidate permanently?');">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn-revoke" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
-                    </form>{% endif %}
-                </li>
-                {% endfor %}
-            </ul>
-            {% if opened and not count %}<form action="/admin/candidate/add" method="POST" style="display:flex; gap:10px;">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="text" name="name" placeholder="New Candidate..." required style="flex:1;">
-                <button type="submit" style="width: auto; margin:0; padding:10px 15px;">Add</button>
-            </form>{% endif %}
-        </div>
-
-        <!-- Settings Panel -->
-        <div style="flex: 1; min-width: 280px; background: var(--input-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color);">
-            <h3 style="margin-top:0;">⏳ Election Deadline</h3>
-            <p style="font-size: 0.9rem; color: var(--text-secondary);">Server local time. You can change the deadline while voting is open.</p>
-            {% if opened or not count %}<form action="/admin/settings/deadline" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="datetime-local" name="deadline" value="{{ deadline }}" required>
-                <button type="submit">Update Timer</button>
-            </form>{% endif %}
-        </div>
+{% extends 'base.html' %}
+{% block title %}Administration{% endblock %}
+{% block body %}
+<div class="workspace">
+    <div class="heading">
+        <div><div class="eyebrow">Administration</div><h1>Election dashboard</h1></div>
+        <a href="/admin/export" class="secondary">{{ icon('download') }} Export turnout</a>
     </div>
-
-
-    <h3>Turnout · {{ count }} ballot{{ 's' if count != 1 else '' }} recorded</h3>
-    {% if count %}<p>Candidate list locked. Deadline (server time) {{ deadline }}</p>{% endif %}
-    {% if history %}
-    <details><summary>Recent deadline changes</summary>
-        <ul>{% for change in history %}
-            <li>{{ change.changed_at }} · {{ change.previous }} → {{ change.updated }}</li>
-        {% endfor %}</ul>
-    </details>
-    {% endif %}
-    <div class="footer-link">
-        <a href="/admin/export">Download turnout CSV</a> ·
-        <a href="/results">Results</a> · <a href="/logout">Log out</a>
+    <div class="columns">
+        <section class="panel pane">
+            <h2>Candidates</h2>
+            <p>{{ 'The roster is locked after the first vote.' if count else 'You can edit the roster until the first vote.' }}</p>
+            {% for c in candidates %}
+            <div class="roster">
+                {{ avatar(c) }}<strong>{{ c.name }}</strong>
+                {% if opened and not count and candidates|length > 1 %}
+                <form method="post" action="/admin/candidate/delete/{{ c.id }}" class="remove">
+                    {{ token() }}
+                    <button class="round" aria-label="Remove {{ c.name }}">{{ icon('trash',18) }}</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% if opened and not count %}
+            <form action="/admin/candidate/add" method="post" class="add">
+                {{ token() }}
+                <input name="name" placeholder="Candidate name" maxlength="80" aria-label="Candidate name" required>
+                <button class="secondary">{{ icon('plus',17) }} Add</button>
+            </form>
+            {% endif %}
+        </section>
+        <div class="stack">
+            <section class="turnout">
+                <div>{{ 'Voting open' if opened else 'Voting closed' }}</div>
+                <h2>{{ count }} ballot{{ 's' if count != 1 else '' }} recorded</h2>
+            </section>
+            <section class="panel pane">
+                <h2>Election deadline</h2>
+                {% if opened or not count %}
+                <form action="/admin/settings/deadline" method="post">
+                    {{ token() }}
+                    <label>Server local time<input type="datetime-local" name="deadline" value="{{ deadline }}" required></label>
+                    <button class="primary">{{ icon('clock',18) }} Update Timer</button>
+                </form>
+                {% else %}<p>Closed at {{ deadline|replace('T',' ') }} (server time).</p>{% endif %}
+                {% if history %}
+                <details><summary>Recent deadline changes</summary>
+                    {% for change in history %}
+                    <p class="small">{{ change.changed_at[:16]|replace('T',' ') }}<br>{{ change.previous[:16]|replace('T',' ') }} → {{ change.updated[:16]|replace('T',' ') }}</p>
+                    {% endfor %}
+                </details>
+                {% endif %}
+            </section>
+        </div>
     </div>
 </div>
-</body>
-</html>
+{% endblock %}

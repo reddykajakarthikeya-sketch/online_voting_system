@@ -1,0 +1,65 @@
+{% macro icon(name, size=20) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+{% macro token() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+{% macro avatar(c) -%}
+<img class="avatar" src="{{ url_for('static', filename='default.svg' if c.avatar_file == 'default.png' else c.avatar_file) }}" alt="">
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Online voting{% endblock %} · Ballot</title>
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}
+</script>
+<link href="{{ url_for('static',filename='style.css') }}" rel="stylesheet">
+<script defer src="{{ url_for('static',filename='script.js') }}"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+{% for name, path in {
+'moon':'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
+'sun':'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+'arrow':'M4 12h16m-7-7 7 7-7 7',
+'user':'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2',
+'lock':'M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2M8 10V7a4 4 0 1 1 8 0v3m-4 5v2',
+'eye':'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+'chart':'M4 20V11M10 20V4M16 20v-6M22 20V8',
+'exit':'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
+'clock':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+'camera':'M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+'check':'M5 12l5 5L20 7',
+'download':'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+'plus':'M4 12h16M12 4v16',
+'trash':'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7'
+}.items() %}
+<symbol id="i-{{ name }}" viewBox="0 0 24 24"><path d="{{ path }}"/></symbol>
+{% endfor %}
+</svg>
+<header class="top">
+    <a href="/" class="brand" aria-label="Ballot home">
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="var(--brand)"/>
+            <path d="M9 25h22v5H9z" fill="#FFE282"/>
+            <path d="m11 15 7 7L30 9" stroke="white" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>Ballot
+    </a>
+    <nav aria-label="Main">
+        {% if request.path != '/results' %}<a href="/results">{{ icon('chart',17) }} Results</a>{% endif %}
+        {% if session.get('user') %}<a href="/logout">{{ icon('exit',18) }} Sign out</a>{% endif %}
+        <button type="button" class="round" id="theme" aria-label="Dark mode">{{ icon('moon') }}{{ icon('sun') }}</button>
+    </nav>
+</header>
+<main>
+    {% with messages=get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="notices" role="alert">{% for category, message in messages %}
+        <p class="notice {{ category }}">{{ message }}</p>
+    {% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block body %}{% endblock %}
+</main>
+<footer>Online voting system <span></span> Classroom demo</footer>
+</body>
+</html>
