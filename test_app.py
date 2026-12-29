@@ -127,7 +127,7 @@ class OnlineVotingSystemTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             session['user'] = 'admin'
         end = (datetime.now() + timedelta(hours=2)).isoformat(timespec='minutes')
-        self.assertIn(b'Update Timer', self.client.get('/admin').data)
+        self.assertIn(b'Update deadline', self.client.get('/admin').data)
         self.assertEqual(self.client.post('/admin/settings/deadline', data=dict(deadline=end)).status_code, 302)
         self.assertIn(b'Recent deadline changes', self.client.get('/admin').data)
         with closing(self.server.get_db_connection()) as db, db:
@@ -138,7 +138,7 @@ class OnlineVotingSystemTests(unittest.TestCase):
     def test_admin_settings(self):
         with self.client.session_transaction() as session:
             session['user'] = 'admin'
-        self.assertIn(b'Update Timer', self.client.get('/admin').data)
+        self.assertIn(b'Update deadline', self.client.get('/admin').data)
         self.assertEqual(self.client.post('/admin/settings/deadline', data={'deadline':'invalid'}).status_code, 400)
         self.assertEqual(self.client.post('/admin/candidate/add', data={'name':'Example'}).status_code, 302)
         self.assertIn(b'Example', self.client.get('/admin').data)

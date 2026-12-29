@@ -40,7 +40,7 @@
                 <form action="/admin/settings/deadline" method="post">
                     {{ token() }}
                     <label>Server local time<input type="datetime-local" name="deadline" value="{{ deadline }}" required></label>
-                    <button class="primary">{{ icon('clock',18) }} Update Timer</button>
+                    <button class="primary">{{ icon('clock',18) }} Update deadline</button>
                 </form>
                 {% else %}<p>Closed at {{ deadline|replace('T',' ') }} (server time).</p>{% endif %}
                 {% if history %}

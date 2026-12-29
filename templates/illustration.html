@@ -1,44 +1,86 @@
-<svg class="art" viewBox="0 0 500 385" fill="none" xmlns="http://www.w3.org/2000/svg">
+{# Original campus skyline. Shared parts keep light and dark modes identical. #}
+<svg class="art" viewBox="0 0 520 405" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
-    <linearGradient id="front" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c0baff"/></linearGradient>
-    <linearGradient id="side" x2="1" y2=".6"><stop stop-color="#9687fd"/><stop offset="1" stop-color="#c5c1ff"/></linearGradient>
-    <linearGradient id="lid" x2="1" y2=".5"><stop stop-color="#ffedac"/><stop offset="1" stop-color="#ffc552"/></linearGradient>
-    <linearGradient id="paper" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".75" stop-color="#fffdf3"/><stop offset="1" stop-color="#d6cde9"/></linearGradient>
-    <radialGradient id="shade"><stop stop-color="#21116c" stop-opacity=".68"/><stop offset="1" stop-color="#28136b" stop-opacity="0"/></radialGradient>
-    <path id="spark" d="M0-18Q1-1 15 0 1 1 0 18-1 1-15 0-1-1 0-18" fill="currentColor"/>
-    <clipPath id="slot"><path d="M10-60H490V106L312 188 160 156 10 125Z"/></clipPath>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#102e46" stop-opacity="0"/>
+    <stop offset=".58" stop-color="#42717e"/>
+    <stop offset=".86" stop-color="#eab984"/>
+  </linearGradient>
+  <linearGradient id="disc" x2=".15" y2="1">
+    <stop stop-color="#ffe0a4"/><stop offset="1" stop-color="#d18b59"/>
+  </linearGradient>
+  <linearGradient id="metal"><stop stop-color="#18394a"/><stop offset=".6" stop-color="#356473"/><stop offset="1" stop-color="#dca56e"/></linearGradient>
+  <linearGradient id="facade"><stop stop-color="#19384a"/><stop offset="1" stop-color="#335566"/></linearGradient>
+  <linearGradient id="pathway" x2="0" y2="1"><stop stop-color="#ba9065"/><stop offset="1" stop-color="#304e5c"/></linearGradient>
+  <g id="column">
+    <path d="M0 0h18v4H0zM2 5h14v3H2zM4 9h10l1 66H3zM1 76h16v4H1z" fill="#86a3a4"/>
+    <path d="M11 9h3l1 66h-4zM12 4h5v4h-5zM14 76h3v4h-3z" fill="#edc18a"/>
+    <path d="M4 9h4L7 75H3z" fill="#486977"/>
+  </g>
+  <g id="window">
+    <path d="M0 24V6a6 6 0 0 1 12 0v18Z" fill="#0e283b" stroke="#65818a" stroke-width="1.5"/>
+    <path d="M3 22V7a3 3 0 0 1 6 0v15Z" fill="currentColor"/>
+    <path d="M6 3v19M2 10h8" stroke="#0e283b" stroke-width="1.2"/>
+  </g>
+  <g id="tree">
+    <path d="M-2 0h4v-38h-4zM0-139C-7-121-15-83-15-58S-8-28 0-27C17-28 20-59 10-100Z" fill="currentColor"/>
+    <path d="M0-125 2-50 7-82 2-63Z" fill="#608881" opacity=".46"/>
+  </g>
+  <g id="bird" fill="none" stroke="#c9d9d9" stroke-width="1.6" stroke-linecap="round">
+    <path d="M-10 0Q-3-1 0 4Q3-2 10-3"/>
+  </g>
 </defs>
-<ellipse cx="250" cy="321" rx="217" ry="55" fill="url(#shade)"/>
-<g stroke="#e3dfff" opacity=".42">
-    <ellipse cx="250" cy="213" rx="265" ry="83" transform="rotate(-19 250 213)"/>
-    <ellipse cx="250" cy="213" rx="289" ry="105" transform="rotate(-19 250 213)" stroke-dasharray="3 8"/>
+<path fill="url(#sky)" d="M0 0h520v405H0z"/>
+<g class="sunrise">
+  <circle cx="363" cy="177" r="92" fill="url(#disc)"/>
+  <g stroke="#ffe3af" fill="none" opacity=".5">
+    <circle cx="363" cy="177" r="102"/><circle cx="363" cy="177" r="120" opacity=".45"/>
+  </g>
 </g>
-<g class="sparkles" color="#ffe38b"><use href="#spark" x="100" y="86"/><use href="#spark" x="410" y="268"/></g>
-<g color="#fff"><use href="#spark" transform="translate(398 61) scale(.7)"/><use href="#spark" transform="translate(76 285) scale(.53)"/></g>
-<circle cx="67" cy="185" r="7" fill="#ada2ff"/><circle cx="435" cy="122" r="5" fill="#ffe28c"/>
-<g class="box">
-    <path d="M111 182 283 219V347L120 309Q111 307 111 298Z" fill="url(#front)"/>
-    <path d="M283 219 390 168V287Q390 294 382 298L283 347Z" fill="url(#side)"/>
-    <path d="M111 190 283 229 390 178V200L283 250 111 210Z" fill="#362376" opacity=".17"/>
-    <path d="M97 169 219 121 404 157 280 216Z" fill="url(#lid)" stroke="#ffdc75" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M95 168 281 213V236L100 193Q95 192 95 187Z" fill="#ffc251"/>
-    <path d="M281 213 406 155V174Q406 180 400 182L281 236Z" fill="#f69335"/>
-    <path d="M99 169 281 213 403 156" stroke="#ffedb2" stroke-width="3"/>
-    <path d="M163 157 186 148 330 178 311 188Z" fill="#483089" stroke="#e79937" stroke-width="3" stroke-linejoin="round"/>
-    <g clip-path="url(#slot)">
-        <g class="paper">
-            <g transform="matrix(1 .21 -.2 1 209 22)">
-                <rect width="130" height="158" rx="7" fill="#aaa0e8" x="-4" y="3"/>
-                <rect width="130" height="158" rx="7" fill="url(#paper)"/>
-                <rect x="42" y="23" width="46" height="46" rx="10" fill="#6546e7"/>
-                <path d="m52 46 9 10 18-22" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M26 91H104M26 105H81" stroke="#c8c0ef" stroke-linecap="round" stroke-width="7"/>
-            </g>
-        </g>
-    </g>
-    <g transform="matrix(1 .23 0 1 195 267)">
-        <circle r="34" fill="#5741cc"/><circle r="28" stroke="#bdb5ff" stroke-width="1.5" stroke-dasharray="3 4"/>
-        <path d="m-14-1 10 11L15-11" stroke="#ffe184" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
+<g stroke="#f7cf9d" opacity=".44">
+  <path d="M0 174h154m-70 6h119m-150 9h89m262-28h116m-147 7h87m-35-37h95M40 138h64"/>
 </g>
+<g class="birds">
+  <use href="#bird" x="107" y="98"/><use href="#bird" x="138" y="78"/>
+  <use href="#bird" transform="translate(143 118) scale(.68)"/>
+</g>
+<path fill="#4c7279" d="M0 203Q70 171 152 212T307 227Q387 196 454 191L520 174V330H0Z"/>
+<path fill="#32566a" d="M0 212 50 202 127 225 246 252 368 222 437 217 520 196V336H0Z"/>
+{% for x,y,k in [(20,329,1),(62,312,0.64),(97,322,0.78),(414,319,0.72),(451,312,0.64),(499,323,1.12)] %}
+<use href="#tree" color="#203f51" transform="translate({{x}} {{y}}) scale({{k}})"/>
+{% endfor %}
+<path fill="#132e41" d="M0 269 50 237H470L520 269V353H0Z"/>
+<path fill="url(#facade)" d="M0 263H520V352H0Z"/>
+<path stroke="#c1b18e" stroke-width="3" d="M0 264H520M0 302H520"/>
+{% for x in range(10,510,25) %}
+<use href="#window" x="{{x}}" y="272" color="{{ '#eac28c' if loop.index%3 else '#527281' }}"/>
+<use href="#window" x="{{x}}" y="310" color="{{ '#527281' if loop.index%2 else '#edc58c' }}"/>
+{% endfor %}
+<g stroke="#102c3f" stroke-width="1.4">
+  <path d="M174 220V173H346V220Z" fill="#365564"/>
+  <path d="M181 172C188 127 203 116 239 91H281C317 116 332 127 339 172Z" fill="url(#metal)"/>
+  {% for x in [-68,-50,-26,0,26,50,68] %}
+  <path d="M{{260+x}} 171 Q{{260+x*0.9}} 122 {{260+x*0.22}} 92" fill="none" stroke="#f2c68f" opacity=".58"/>
+  {% endfor %}
+  <path d="M241 92V68H279V92ZM238 66 260 44 282 66Z" fill="url(#metal)"/>
+  <path d="M260 45V18" stroke="#c4b398" stroke-width="2"/>
+  <circle cx="260" cy="18" r="3" fill="#ffdda5" stroke="none"/>
+  <path d="M238 69H282M235 94H285M172 173H348M167 179H353" stroke="#eac795" stroke-width="3"/>
+  <path d="M249 73v15m11-15v15m11-15v15" stroke="#0d2e40" stroke-width="5"/>
+</g>
+{% for x in range(184,335,20) %}<use href="#window" x="{{x}}" y="185" color="#ecc48a"/>{% endfor %}
+<path fill="#0b263a" d="M139 251 260 199 381 251V346H139Z"/>
+<path d="M127 249 260 194 393 249ZM151 244 260 201 369 244Z" stroke="#e5be85" stroke-width="3" fill="#315364" fill-rule="evenodd"/>
+<circle cx="260" cy="226" r="11" fill="#ba935e" stroke="#f6d8a3" stroke-width="2"/>
+<path stroke="#d9b47e" stroke-width="4" d="M130 255H390M137 260H383"/>
+<path d="M244 341V299a16 16 0 0 1 32 0v42Z" fill="url(#disc)"/>
+<path d="M260 283v60M242 304h36" stroke="#163749" stroke-width="3"/>
+{% for x in [143,170,197,224,278,305,332,359] %}<use href="#column" x="{{x}}" y="263"/>{% endfor %}
+<path fill="#0d2739" d="M0 343H520V405H0Z"/>
+{% for i in range(6) %}<path d="M{{134-i*6}} {{344+i*5}}h{{252+i*12}}" stroke="#93a3a0" stroke-width="2.8"/>{% endfor %}
+<path fill="url(#pathway)" d="M226 372h68l89 33H137Z"/>
+{% for x,y,k in [(9,402,1.36),(45,400,1.03),(80,384,0.73),(112,381,1.05),(405,385,0.96),(444,394,0.76),(481,393,1.21),(514,400,1.42)] %}
+<use href="#tree" color="#0c2938" transform="translate({{x}} {{y}}) scale({{k}})"/>
+{% endfor %}
+<path fill="#091e2d" d="M0 376q32-30 85-11 25-16 63 4 27-11 67 4l-99 32H0ZM520 363q-41-25-85 1-41-10-65 4-28-11-63 6l97 31h116Z"/>
 </svg>

@@ -60,7 +60,18 @@ if (voteForm) {
     const video = document.getElementById('camera-preview');
     const statusLine = document.getElementById('camera-status');
     const submit = document.getElementById('submit-vote');
+    const review = document.getElementById('review');
+    const choice = document.getElementById('choice');
     let busy = false;
+    let confirmed = false;
+    document.getElementById('edit-choice').addEventListener('click', () => review.close());
+    document.getElementById('confirm-vote').addEventListener('click', () => {
+        review.close();
+        confirmed = true;
+        voteForm.requestSubmit();
+        confirmed = false;
+    });
+    review.addEventListener('close', () => { if (!review.open) choice.textContent = ''; });
     function update() {
         const ready = video.srcObject?.active && video.readyState >= 2;
         submit.disabled = busy || !ready || !voteForm.querySelector(':checked');
@@ -68,6 +79,7 @@ if (voteForm) {
             ? 'Camera ready. Choose a candidate.' : 'Camera ready. Check your selection before submitting.';
     }
     function stop() {
+        if (review.open) review.close();
         video.srcObject?.getTracks().forEach(track => track.stop());
         video.srcObject = null;
         start.hidden = false;
@@ -99,6 +111,13 @@ if (voteForm) {
     voteForm.addEventListener('submit', event => {
         if (busy || !video.videoWidth || !video.srcObject?.active) {
             event.preventDefault();
+            return;
+        }
+        if (!confirmed) {
+            event.preventDefault();
+            choice.textContent = voteForm.querySelector(':checked').closest('label')
+                .querySelector('.candidate-name').textContent;
+            review.showModal();
             return;
         }
         const canvas = document.getElementById('camera-canvas');

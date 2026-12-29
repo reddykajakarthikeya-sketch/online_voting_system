@@ -12,12 +12,12 @@
         <fieldset class="panel pane">
             <legend class="sr">Choose one candidate</legend>
             <h2><span class="step">1</span>Choose a candidate</h2>
-            <p>Select one person to receive your vote.</p>
+            <p>Select one person. You can review your choice before submitting.</p>
             <div class="choices">
                 {% for c in candidates %}
                 <label class="candidate">
                     <input type="radio" name="candidate" value="{{ c.id }}" required>
-                    {{ avatar(c) }}<span>{{ c.name }}</span>
+                    {{ avatar(c) }}<span class="candidate-name">{{ c.name }}</span>
                     <span class="selection">{{ icon('check',17) }}</span>
                 </label>
                 {% endfor %}
@@ -25,7 +25,7 @@
         </fieldset>
         <section class="panel pane">
             <h2><span class="step">2</span>Face check</h2>
-            <p class="small">To detect duplicate votes, this demo checks for spoofing and keeps an encrypted face vector with your account until the demo database is removed.</p>
+            <p class="small">We check for duplicate votes and spoofing. An encrypted face vector stays linked to your account until the demo database is deleted.</p>
             <div class="preview">
                 <video id="camera-preview" autoplay playsinline muted aria-label="Camera preview"></video>
                 <button type="button" id="camera-start">{{ icon('camera') }} Enable camera</button>
@@ -33,9 +33,18 @@
             <p class="small" id="camera-status" role="status">Only continue if you consent to the face check.</p>
             <canvas id="camera-canvas" hidden></canvas>
             <input type="hidden" name="voter_photo" id="voter_photo">
-            <button class="primary" id="submit-vote" disabled>Submit vote {{ icon('arrow') }}</button>
+            <button class="primary" id="submit-vote" disabled>Review vote {{ icon('arrow') }}</button>
         </section>
     </form>
+    <dialog id="review" aria-labelledby="review-title" aria-describedby="review-message">
+        <div class="eyebrow">Final review</div>
+        <h2 id="review-title">Confirm your vote</h2>
+        <p id="review-message">You selected <strong id="choice"></strong>. Once submitted, your vote cannot be changed.</p>
+        <div class="actions">
+            <button class="secondary" type="button" id="edit-choice" autofocus>Go back</button>
+            <button class="primary" type="button" id="confirm-vote">Submit vote {{ icon('check') }}</button>
+        </div>
+    </dialog>
     {% else %}
     <section class="panel ticket">
         {% if has_voted %}

@@ -41,8 +41,8 @@ try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 
 <header class="top">
     <a href="/" class="brand" aria-label="Ballot home">
         <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
-            <rect width="40" height="40" rx="12" fill="var(--brand)"/>
-            <path d="M9 25h22v5H9z" fill="#FFE282"/>
+            <rect width="40" height="40" rx="8" fill="var(--brand)"/>
+            <path d="M9 25h22v5H9z" fill="#e8be83"/>
             <path d="m11 15 7 7L30 9" stroke="white" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>Ballot
     </a>
@@ -60,6 +60,6 @@ try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 
     {% endwith %}
     {% block body %}{% endblock %}
 </main>
-<footer>Online voting system <span></span> Classroom demo</footer>
+<footer>Campus elections <span></span> Classroom demo</footer>
 </body>
 </html>
