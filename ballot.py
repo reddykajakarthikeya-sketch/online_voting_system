@@ -1,0 +1,71 @@
+"""Single-election prototype. Use a dedicated SQLite connection per request."""
+import math
+import secrets
+import struct
+
+
+class Rejected(Exception):
+    pass
+
+
+def initialize(conn):
+    """Run on a fresh election database after creating users and candidates."""
+    conn.execute("""CREATE TABLE IF NOT EXISTS participation (
+        username TEXT PRIMARY KEY NOT NULL,
+        receipt TEXT UNIQUE NOT NULL,
+        face_vector BLOB NOT NULL
+    )""")
+
+
+def normalize(values):
+    vector = tuple(float(v) for v in values)
+    length = math.hypot(*vector)
+    if len(vector) != 128 or not math.isfinite(length) or length == 0:
+        raise ValueError("Invalid Facenet vector")
+    return tuple(v / length for v in vector)
+
+
+def record_vote(conn, username, candidate_id, photo, *, extract, voting_open, threshold):
+    """extract returns a single validated Facenet embedding or raises.
+    voting_open must check the current election status using conn.
+    threshold is the configured maximum cosine distance for a duplicate.
+    """
+    if conn.in_transaction:
+        raise ValueError("Requires an idle connection")
+    if not 0 < threshold < 1:
+        raise ValueError("Invalid distance threshold")
+    if not photo:
+        raise Rejected("Photo required")
+    try:
+        vector = normalize(extract(photo))
+    except Exception as exc:
+        raise Rejected("Verification unavailable") from exc
+
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if not voting_open(conn):
+            raise Rejected("Voting closed")
+        changed = conn.execute(
+            "UPDATE users SET voted=1 WHERE username=? AND voted=0", (username,)
+        )
+        if changed.rowcount != 1:
+            raise Rejected("Ineligible or already voted")
+        for (stored,) in conn.execute("SELECT face_vector FROM participation"):
+            past = normalize(struct.unpack("<128d", stored))
+            if 1 - math.fsum(a*b for a, b in zip(vector, past)) <= threshold:
+                raise Rejected("Duplicate face")
+        receipt = secrets.token_hex(16)
+        conn.execute("INSERT INTO participation VALUES (?,?,?)",
+                     (username, receipt, struct.pack("<128d", *vector)))
+        updated = conn.execute(
+            "UPDATE candidates SET votes=votes+1 WHERE id=?", (candidate_id,)
+        )
+        if updated.rowcount != 1:
+            raise Rejected("Unknown candidate")
+        if not voting_open(conn):
+            raise Rejected("Voting closed")
+        conn.commit()
+        return receipt
+    except BaseException:
+        conn.rollback()
+        raise

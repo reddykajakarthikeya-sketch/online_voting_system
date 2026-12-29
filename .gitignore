@@ -9,3 +9,6 @@ static/uploads/*
 build_description.txt
 jenkins_dashboard.html
 test-reports/
+
+.venv/
+*.db-*
