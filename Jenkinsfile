@@ -77,8 +77,10 @@ pipeline {
                 bat '''
                     if not exist "C:\\deploy\\online_voting_system" mkdir "C:\\deploy\\online_voting_system"
                     xcopy /Y /E /I "templates" "C:\\deploy\\online_voting_system\\templates"
-                    xcopy /Y /E /I "static" "C:\\deploy\\online_voting_system\\static"
+                    xcopy /Y /I "static\\*.*" "C:\\deploy\\online_voting_system\\static"
                     copy /Y "app.py" "C:\\deploy\\online_voting_system\\app.py"
+                    copy /Y "ballot.py" "C:\\deploy\\online_voting_system\\ballot.py"
+                    copy /Y "face.py" "C:\\deploy\\online_voting_system\\face.py"
                     copy /Y "requirements.txt" "C:\\deploy\\online_voting_system\\requirements.txt"
                     
                     echo Deployed Commit: %GIT_COMMIT% > "C:\\deploy\\online_voting_system\\DEPLOYED_VERSION.txt"

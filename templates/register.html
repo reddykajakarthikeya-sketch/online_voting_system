@@ -33,6 +33,7 @@
     {% endwith %}
 
     <form action="/register" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div style="display: flex; gap: 10px;">
             <div class="form-group" style="flex: 1;">
                 <label>First Name</label>
@@ -44,26 +45,6 @@
             </div>
         </div>
 
-        <div style="display: flex; gap: 10px;">
-            <div class="form-group" style="flex: 1;">
-                <label>Age</label>
-                <input type="number" name="age" required>
-            </div>
-            <div class="form-group" style="flex: 1;">
-                <label>Gender</label>
-                <select name="gender" required>
-                    <option value="" disabled selected>Select</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label>Email</label>
-            <input type="email" name="email" required>
-        </div>
         <div class="form-group">
             <label>Username</label>
             <input type="text" name="username" required>

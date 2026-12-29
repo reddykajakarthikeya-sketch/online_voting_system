@@ -39,6 +39,7 @@
 
     {% if is_open and not has_voted %}
     <form action="/cast_vote" method="POST" id="vote-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label style="margin-bottom: 15px; font-size: 1.1rem;">Select your Candidate:</label>
         
         <div class="candidate-grid">
@@ -52,14 +53,15 @@
         </div>
 
         <div style="margin-bottom: 20px; text-align: center;">
-            <label style="display: block; margin-bottom: 10px; font-weight: bold;">Face Verification Required</label>
+            <label style="display: block; margin-bottom: 10px; font-weight: bold;">Face check required</label>
+            <p>For duplicate detection, this demo stores a biometric vector with your account until the demo database is removed. Use only consenting demo participants.</p>
             <video id="camera-preview" autoplay playsinline style="width: 100%; max-width: 300px; border-radius: 10px; border: 2px solid var(--border-color);"></video>
             <canvas id="camera-canvas" style="display: none;"></canvas>
             <input type="hidden" name="voter_photo" id="voter_photo">
             <p id="camera-status" style="color: var(--danger); font-size: 0.9rem; margin-top: 5px;">Camera access required to vote.</p>
         </div>
 
-        <button type="submit">Submit Secure Vote</button>
+        <button type="submit">Submit vote</button>
     </form>
     {% else %}
         {% if has_voted %}
@@ -77,7 +79,7 @@
     {% endif %}
 
     <div class="footer-link">
-        <a href="/results" style="margin-right: 15px;">Live Results</a>
+        <a href="/results" style="margin-right: 15px;">Results</a>
         <a href="/logout">Logout</a>
     </div>
 </div>
@@ -107,14 +109,14 @@ document.addEventListener("DOMContentLoaded", () => {
             const canvas = document.getElementById('camera-canvas');
             const voterPhotoInput = document.getElementById('voter_photo');
             
-            if (!stream) {
+            if (!stream || !video.videoWidth) {
                 alert("Please allow camera access to submit your vote.");
                 return;
             }
 
             // Capture photo
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
+            canvas.width = Math.min(960, video.videoWidth);
+            canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
             canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
             voterPhotoInput.value = canvas.toDataURL('image/jpeg', 0.8);
             
@@ -152,7 +154,7 @@ setInterval(async () => {
             return;
         }
         
-        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const hours = Math.floor((diff) / (1000 * 60 * 60));
         const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
         const secs = Math.floor((diff % (1000 * 60)) / 1000);
         display.innerText = `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;

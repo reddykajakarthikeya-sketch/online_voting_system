@@ -38,163 +38,39 @@
             <ul style="list-style: none; padding:0;">
                 {% for c in candidates %}
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--container-bg); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 8px;">
-                    <div><img src="{{ url_for('static', filename=c.avatar_file) }}" style="width:24px; height:24px; border-radius:50%; vertical-align:middle; margin-right:8px;"><strong>{{ c.name }}</strong> ({{ c.votes }} votes)</div>
-                    <form action="/admin/candidate/delete/{{ c.id }}" method="POST" style="margin:0;" onsubmit="return confirm('Delete candidate permanently?');">
+                    <div><img src="{{ url_for('static', filename=c.avatar_file) }}" style="width:24px; height:24px; border-radius:50%; vertical-align:middle; margin-right:8px;"><strong>{{ c.name }}</strong></div>
+                    {% if opened and not count %}<form action="/admin/candidate/delete/{{ c.id }}" method="POST" style="margin:0;" onsubmit="return confirm('Delete candidate permanently?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn-revoke" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
-                    </form>
+                    </form>{% endif %}
                 </li>
                 {% endfor %}
             </ul>
-            <form action="/admin/candidate/add" method="POST" style="display:flex; gap:10px;">
+            {% if opened and not count %}<form action="/admin/candidate/add" method="POST" style="display:flex; gap:10px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="text" name="name" placeholder="New Candidate..." required style="flex:1;">
                 <button type="submit" style="width: auto; margin:0; padding:10px 15px;">Add</button>
-            </form>
+            </form>{% endif %}
         </div>
 
         <!-- Settings Panel -->
         <div style="flex: 1; min-width: 280px; background: var(--input-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color);">
             <h3 style="margin-top:0;">⏳ Election Deadline</h3>
-            <p style="font-size: 0.9rem; color: var(--text-secondary);">Set the exact ISO timestamp when voting will automatically lock down.</p>
-            <form action="/admin/settings/deadline" method="POST">
+            <p style="font-size: 0.9rem; color: var(--text-secondary);">Server local time. Set before the first vote.</p>
+            {% if opened and not count %}<form action="/admin/settings/deadline" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="datetime-local" name="deadline" value="{{ deadline }}" required>
                 <button type="submit">Update Timer</button>
-            </form>
+            </form>{% endif %}
         </div>
     </div>
 
-    <!-- Audit Logs -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 40px; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
-        <h3 style="margin:0;">🔍 Live Audit Logs</h3>
-        <a href="/admin/export" class="nav-link" style="font-weight:bold; color: var(--secondary);">📥 Download CSV Archives</a>
-    </div>
 
-    <!-- Filter & Search Controls -->
-    <div class="audit-filter-bar">
-        <input type="text" id="audit-search" placeholder="🔎 Search username, receipt ID, or IP..." oninput="filterAuditLogs()">
-        <select id="candidate-filter" onchange="filterAuditLogs()">
-            <option value="">All Candidates</option>
-            {% for c in candidates %}
-            <option value="{{ c.name }}">{{ c.name }}</option>
-            {% endfor %}
-        </select>
-        <label class="audit-filter-check">
-            <input type="checkbox" id="suspicious-only" onchange="filterAuditLogs()">
-            ⚠️ Flagged Only
-        </label>
-        <button type="button" class="btn-filter-reset" onclick="resetFilters()">Reset</button>
-        <span id="log-count-badge" style="font-size: 0.85rem; color: var(--text-secondary); margin-left: auto;">
-            Showing <strong id="visible-count">{{ logs|length }}</strong> of {{ logs|length }}
-        </span>
-    </div>
-
-    <div style="overflow-x:auto;">
-        <table id="audit-table">
-            <thead>
-                <tr>
-                    <th>Log ID</th>
-                    <th>Date/Time</th>
-                    <th>Voter ID</th>
-                    <th>Candidate</th>
-                    <th>Snapshot</th>
-                    <th>IP Origin</th>
-                    <th>Security Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for log in logs %}
-                <tr class="audit-row"
-                    data-username="{{ log.username|lower }}"
-                    data-fullname="{{ (log.firstname + ' ' + log.lastname)|lower }}"
-                    data-receipt="{{ log.receipt_id|lower }}"
-                    data-candidate="{{ log.candidate_name }}"
-                    data-ip="{{ log.ip_address }}"
-                    data-flagged="{% if log.ip_address in suspicious_ips %}true{% else %}false{% endif %}">
-                    <td style="font-family: monospace; color: var(--border-color); filter: invert(0.5); font-size: 0.85rem;">{{ log.receipt_id[-8:] }}</td>
-                    <td>{{ log.timestamp }}</td>
-                    <td>
-                        <strong>@{{ log.username }}</strong>
-                        {% if log.lastname %}
-                        <br><small style="color: var(--text-secondary);">{{ log.firstname }} {{ log.lastname }}</small>
-                        {% endif %}
-                    </td>
-                    <td>{{ log.candidate_name }}</td>
-                    <td>
-                        {% if log.photo_filename %}
-                        <img src="{{ url_for('static', filename='uploads/' + log.photo_filename) }}" style="width: 60px; border-radius: 5px; border: 1px solid var(--border-color);">
-                        {% else %}
-                        <span style="color: grey; font-size: 0.8rem;">No Photo</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {{ log.ip_address }}
-                        {% if log.ip_address in suspicious_ips %}
-                            <span class="badge">FLAGGED: MULTIPLE</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <form action="/revoke_vote/{{ log.id }}" method="POST" onsubmit="return confirm('WARNING: This permanently deletes this vote. Proceed?');">
-                            <button type="submit" class="btn-revoke">Revoke</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-                <tr id="no-records-row" style="display: none;">
-                    <td colspan="7" style="text-align: center; padding: 25px; color: var(--text-secondary);">
-                        No audit records match the current search and filter criteria.
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <script>
-    function filterAuditLogs() {
-        const query = (document.getElementById('audit-search').value || '').trim().toLowerCase();
-        const candidate = (document.getElementById('candidate-filter').value || '').trim();
-        const flaggedOnly = document.getElementById('suspicious-only').checked;
-
-        const rows = document.querySelectorAll('.audit-row');
-        let visibleCount = 0;
-
-        rows.forEach(row => {
-            const username = row.getAttribute('data-username') || '';
-            const fullname = row.getAttribute('data-fullname') || '';
-            const receipt = row.getAttribute('data-receipt') || '';
-            const cand = row.getAttribute('data-candidate') || '';
-            const ip = row.getAttribute('data-ip') || '';
-            const isFlagged = row.getAttribute('data-flagged') === 'true';
-
-            const matchesQuery = !query || username.includes(query) || fullname.includes(query) || receipt.includes(query) || ip.includes(query);
-            const matchesCandidate = !candidate || cand === candidate;
-            const matchesFlagged = !flaggedOnly || isFlagged;
-
-            if (matchesQuery && matchesCandidate && matchesFlagged) {
-                row.style.display = '';
-                visibleCount++;
-            } else {
-                row.style.display = 'none';
-            }
-        });
-
-        const countBadge = document.getElementById('visible-count');
-        if (countBadge) countBadge.innerText = visibleCount;
-
-        const noRecordsRow = document.getElementById('no-records-row');
-        if (noRecordsRow) {
-            noRecordsRow.style.display = (visibleCount === 0 && rows.length > 0) ? '' : 'none';
-        }
-    }
-
-    function resetFilters() {
-        document.getElementById('audit-search').value = '';
-        document.getElementById('candidate-filter').value = '';
-        document.getElementById('suspicious-only').checked = false;
-        filterAuditLogs();
-    }
-    </script>
-
-    <div class="footer-link" style="margin-top: 30px;">
-        <a href="/">Exit Dashboard</a>
+    <h3>Turnout · {{ count }} ballot{{ 's' if count != 1 else '' }} recorded</h3>
+    {% if count or not opened %}<p>Settings locked. Deadline (server time) {{ deadline }}</p>{% endif %}
+    <div class="footer-link">
+        <a href="/admin/export">Download turnout CSV</a> ·
+        <a href="/results">Results</a> · <a href="/logout">Log out</a>
     </div>
 </div>
 </body>

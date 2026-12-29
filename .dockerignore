@@ -1,0 +1,13 @@
+**
+!requirements.txt
+!app.py
+!face.py
+!ballot.py
+!templates/
+!templates/*.html
+!static/
+!static/*.png
+!static/*.css
+!static/*.js
+static/uploads
+static/uploads/**
