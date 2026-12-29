@@ -1,66 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register | Online Voting</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script>
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-        function toggleTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', currentTheme);
-            localStorage.setItem('theme', currentTheme);
-        }
-    </script>
-</head>
-<body>
-
-<button class="theme-toggle-btn" onclick="toggleTheme()">🌗 Theme</button>
-
-<div class="container">
-    <h2>Create Account</h2>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <ul class="flash-messages">
-        {% for category, message in messages %}
-          <li class="flash-message flash-{{ category }}">{{ message }}</li>
-        {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
-
-    <form action="/register" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div style="display: flex; gap: 10px;">
-            <div class="form-group" style="flex: 1;">
-                <label>First Name</label>
-                <input type="text" name="firstname" required>
-            </div>
-            <div class="form-group" style="flex: 1;">
-                <label>Last Name</label>
-                <input type="text" name="lastname" required>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label>Username</label>
-            <input type="text" name="username" required>
-        </div>
-        <div class="form-group">
-            <label>Password</label>
-            <input type="password" name="password" required>
-        </div>
-
-        <button type="submit">Sign Up</button>
-    </form>
-    
-    <div class="footer-link">
-        Already have an account? <a href="/">Log In</a>
+{% extends 'auth.html' %}
+{% block title %}Register{% endblock %}
+{% block form %}
+<h1>Create account</h1>
+<p>Register to take part in the election.</p>
+<form action="/register" method="post">
+    {{ token() }}
+    <div class="names">
+        <label>First name<input name="firstname" autocomplete="given-name" maxlength="50" required></label>
+        <label>Last name<input name="lastname" autocomplete="family-name" maxlength="50" required></label>
     </div>
-</div>
-
-</body>
-</html>
+    <label for="username">Username</label>
+    <div class="field">{{ icon('user') }}<input id="username" name="username" autocomplete="username" minlength="3" maxlength="50" placeholder="Choose a username" required></div>
+    {% include 'password.html' %}
+    <button class="primary">Create account {{ icon('arrow') }}</button>
+</form>
+<div class="switch">Already registered? <a href="/">Sign in</a></div>
+{% endblock %}

@@ -3,14 +3,16 @@ from flask import Flask, render_template, request, redirect, session, flash, Res
 import os
 import secrets
 from contextlib import closing
-from datetime import datetime
+from datetime import datetime, timedelta
+from functools import wraps
+import time
+import hmac
+from cryptography.fernet import Fernet
 from flask import abort
 from flask_wtf.csrf import CSRFProtect
-from ballot import initialize, record_vote, Rejected
+from ballot import initialize, record_vote, Rejected, migrate_vectors
 from face import extract_face
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", secrets.token_hex(32))
@@ -31,7 +33,48 @@ def block_legacy_uploads():
             abort(404)
 
 
-limiter = Limiter(get_remote_address, app=app)
+def per_minute(limit):
+    """Share fixed-window POST counters across processes using the election DB."""
+    def decorate(view):
+        @wraps(view)
+        def limited(*args, **kwargs):
+            if request.method == "POST":
+                now = int(time.time())
+                # A shared per-database salt keeps literal IP addresses out of the table.
+                address = (request.remote_addr or "unknown").encode()
+                with closing(get_db_connection()) as db, db:
+                    db.execute("BEGIN IMMEDIATE")
+                    salt = db.execute("SELECT value FROM settings WHERE key='limit_salt'").fetchone()[0]
+                    key = (view.__name__, hmac.digest(salt.encode(), address, "sha256").hex())
+                    db.execute("DELETE FROM request_limits WHERE expires <= ?", (now,))
+                    db.execute("""INSERT INTO request_limits(endpoint, client, expires, hits)
+                                  VALUES(?,?,?,1) ON CONFLICT(endpoint, client)
+                                  DO UPDATE SET hits=hits+1""", (*key, now + 60))
+                    hits, expires = db.execute(
+                        "SELECT hits, expires FROM request_limits WHERE endpoint=? AND client=?",
+                        key).fetchone()
+                if hits > limit:
+                    return "Too many attempts. Try again shortly.", 429, {"Retry-After": str(expires-now)}
+            return view(*args, **kwargs)
+        return limited
+    return decorate
+
+
+def vector_cipher():
+    key = os.environ.get("VOTING_VECTOR_KEY")
+    if not key:
+        raise ValueError("Set VOTING_VECTOR_KEY before voting")
+    return Fernet(key.encode("ascii"))
+
+
+@app.cli.command("encrypt-vectors")
+def encrypt_vectors():
+    """Explicitly upgrade existing v2 records after making a protected backup."""
+    with closing(get_db_connection()) as db:
+        db.execute("PRAGMA secure_delete=ON")
+        count = migrate_vectors(db, vector_cipher())
+    print(f"Encrypted {count} existing vectors.")
+
 
 @app.after_request
 def add_security_headers(response):
@@ -82,6 +125,12 @@ def init_db():
         conn.close()
         raise RuntimeError("Use a fresh VOTING_DB for the new election format")
     initialize(conn)
+    cursor.execute("""CREATE TABLE IF NOT EXISTS request_limits (
+        endpoint TEXT, client TEXT, expires INTEGER NOT NULL, hits INTEGER NOT NULL,
+        PRIMARY KEY(endpoint, client))""")
+    cursor.execute("CREATE INDEX IF NOT EXISTS request_expiry ON request_limits(expires)")
+    cursor.execute("""CREATE TABLE IF NOT EXISTS deadline_history (
+        changed_at TEXT NOT NULL, previous TEXT NOT NULL, updated TEXT NOT NULL)""")
 
     try:
         cursor.execute("ALTER TABLE users ADD COLUMN lastname TEXT DEFAULT ''")
@@ -95,9 +144,11 @@ def init_db():
     )
     ''')
     
-    cursor.execute("SELECT COUNT(*) FROM settings")
-    if cursor.fetchone()[0] == 0:
-        cursor.execute("INSERT INTO settings (key, value) VALUES ('election_deadline', '2030-12-31T23:59:00')")
+    cursor.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('limit_salt', ?)",
+                   (secrets.token_hex(32),))
+    initial_end = (datetime.now() + timedelta(days=1)).replace(second=0, microsecond=0)
+    cursor.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('election_deadline', ?)",
+                   (initial_end.isoformat(),))
 
     cursor.execute("SELECT COUNT(*) FROM candidates")
     if cursor.fetchone()[0] == 0 and not conn.execute("SELECT 1 FROM participation LIMIT 1").fetchone():
@@ -129,7 +180,7 @@ def home():
     return render_template("login.html")
 
 @app.route("/register", methods=["GET","POST"])
-@limiter.limit("3 per minute")
+@per_minute(3)
 def register():
     if request.method == "POST":
         firstname = request.form.get("firstname", "").strip()
@@ -208,7 +259,7 @@ def verify_otp():
     return render_template("verify_otp.html", username=username)
 
 @app.route("/login", methods=["POST"])
-@limiter.limit("5 per minute")
+@per_minute(5)
 def login():
     username = request.form["username"]
     password = request.form["password"]
@@ -262,7 +313,7 @@ def vote():
     return render_template("vote.html", candidates=candidates, has_voted=has_voted, is_open=is_open)
 
 @app.post("/cast_vote")
-@limiter.limit("5 per minute")
+@per_minute(5)
 def cast_vote():
     user = session.get("user")
     if not user or user == "admin":
@@ -274,7 +325,11 @@ def cast_vote():
         if not is_voting_open(conn):
             return redirect("/results")
         try:
-            record_vote(conn, user, candidate, request.form.get("voter_photo"),
+            cipher = vector_cipher()
+        except ValueError:
+            abort(503, "Voting unavailable. Ask the administrator to check the biometric key.")
+        try:
+            record_vote(conn, user, candidate, request.form.get("voter_photo"), cipher=cipher,
                         extract=extract_face, voting_open=is_voting_open, threshold=0.4)
         except Rejected as error:
             flash(str(error), "error")
@@ -318,7 +373,12 @@ def admin():
     with closing(get_db_connection()) as conn:
         candidates = conn.execute("SELECT id,name,avatar_file FROM candidates").fetchall()
         count = conn.execute("SELECT COUNT(*) FROM participation").fetchone()[0]
-        return render_template("admin.html", candidates=candidates, count=count,
+        try:
+            vector_cipher()
+        except ValueError:
+            flash("Voting is paused. Configure VOTING_VECTOR_KEY on the server.", "error")
+        history = conn.execute("SELECT * FROM deadline_history ORDER BY rowid DESC LIMIT 5").fetchall()
+        return render_template("admin.html", candidates=candidates, count=count, history=history,
                                deadline=deadline(conn).isoformat(), opened=is_voting_open(conn))
 
 
@@ -340,8 +400,9 @@ def configure_election(cid=None):
         abort(403)
     with closing(get_db_connection()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
-        if not is_voting_open(conn) or conn.execute("SELECT 1 FROM participation LIMIT 1").fetchone():
-            abort(409, "Election settings are locked.")
+        started = conn.execute("SELECT 1 FROM participation LIMIT 1").fetchone()
+        if started and (not is_voting_open(conn) or request.path != "/admin/settings/deadline"):
+            abort(409, "The roster is locked after voting starts. Closed elections cannot reopen.")
         if cid is not None:
             if conn.execute("SELECT COUNT(*) FROM candidates").fetchone()[0] <= 1:
                 abort(409, "At least one candidate is required.")
@@ -361,6 +422,8 @@ def configure_election(cid=None):
                 abort(400)
             if end.tzinfo is not None or end <= datetime.now():
                 abort(400, "Choose a future time in the server time zone.")
+            conn.execute("INSERT INTO deadline_history VALUES (?,?,?)",
+                         (datetime.now().isoformat(), deadline(conn).isoformat(), end.isoformat()))
             conn.execute("UPDATE settings SET value=? WHERE key='election_deadline'", (end.isoformat(),))
     return redirect("/admin")
 

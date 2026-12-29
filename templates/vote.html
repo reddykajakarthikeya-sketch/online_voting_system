@@ -1,168 +1,62 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vote Now | Premium Election</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script>
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-        function toggleTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', currentTheme);
-            localStorage.setItem('theme', currentTheme);
-        }
-    </script>
-</head>
-<body>
-
-<button class="theme-toggle-btn" onclick="toggleTheme()">🌗 Theme</button>
-
-<div class="container" style="max-width: 600px;">
-    <h2>Cast Your Ballot</h2>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <ul class="flash-messages">
-        {% for category, message in messages %}
-          <li class="flash-message flash-{{ category }}">{{ message }}</li>
-        {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
-
-    <div class="countdown-box">
-        <div style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">Voting Deadline</div>
-        <div class="countdown-time" id="countdown">Loading...</div>
+{% extends 'base.html' %}
+{% block title %}Your ballot{% endblock %}
+{% block body %}
+<div class="workspace">
+    <div class="heading">
+        <div><div class="eyebrow">Election</div><h1>Your ballot</h1></div>
+        {% if is_open %}<div class="timer">{{ icon('clock') }} Time left <strong id="countdown">…</strong></div>{% endif %}
     </div>
-
     {% if is_open and not has_voted %}
-    <form action="/cast_vote" method="POST" id="vote-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label style="margin-bottom: 15px; font-size: 1.1rem;">Select your Candidate:</label>
-        
-        <div class="candidate-grid">
-            {% for candidate in candidates %}
-            <label class="candidate-card" onclick="selectCard(this)">
-                <input type="radio" name="candidate" value="{{ candidate.id }}" required>
-                <img src="{{ url_for('static', filename=candidate.avatar_file) }}" alt="{{ candidate.name }}">
-                <span style="font-weight: bold; font-size: 1.1rem;">{{ candidate.name }}</span>
-            </label>
-            {% endfor %}
-        </div>
-
-        <div style="margin-bottom: 20px; text-align: center;">
-            <label style="display: block; margin-bottom: 10px; font-weight: bold;">Face check required</label>
-            <p>For duplicate detection, this demo stores a biometric vector with your account until the demo database is removed. Use only consenting demo participants.</p>
-            <video id="camera-preview" autoplay playsinline style="width: 100%; max-width: 300px; border-radius: 10px; border: 2px solid var(--border-color);"></video>
-            <canvas id="camera-canvas" style="display: none;"></canvas>
+    <form action="/cast_vote" method="post" id="vote-form" class="columns">
+        {{ token() }}
+        <fieldset class="panel pane">
+            <legend class="sr">Choose one candidate</legend>
+            <h2><span class="step">1</span>Choose a candidate</h2>
+            <p>Select one person. You can review your choice before submitting.</p>
+            <div class="choices">
+                {% for c in candidates %}
+                <label class="candidate">
+                    <input type="radio" name="candidate" value="{{ c.id }}" required>
+                    {{ avatar(c) }}<span class="candidate-name">{{ c.name }}</span>
+                    <span class="selection">{{ icon('check',17) }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <section class="panel pane">
+            <h2><span class="step">2</span>Face check</h2>
+            <p class="small">We check for duplicate votes and spoofing. An encrypted face vector stays linked to your account until the demo database is deleted.</p>
+            <div class="preview">
+                <video id="camera-preview" autoplay playsinline muted aria-label="Camera preview"></video>
+                <button type="button" id="camera-start">{{ icon('camera') }} Enable camera</button>
+            </div>
+            <p class="small" id="camera-status" role="status">Only continue if you consent to the face check.</p>
+            <canvas id="camera-canvas" hidden></canvas>
             <input type="hidden" name="voter_photo" id="voter_photo">
-            <p id="camera-status" style="color: var(--danger); font-size: 0.9rem; margin-top: 5px;">Camera access required to vote.</p>
-        </div>
-
-        <button type="submit">Submit vote</button>
+            <button class="primary" id="submit-vote" disabled>Review vote {{ icon('arrow') }}</button>
+        </section>
     </form>
+    <dialog id="review" aria-labelledby="review-title" aria-describedby="review-message">
+        <div class="eyebrow">Final review</div>
+        <h2 id="review-title">Confirm your vote</h2>
+        <p id="review-message">You selected <strong id="choice"></strong>. Once submitted, your vote cannot be changed.</p>
+        <div class="actions">
+            <button class="secondary" type="button" id="edit-choice" autofocus>Go back</button>
+            <button class="primary" type="button" id="confirm-vote">Submit vote {{ icon('check') }}</button>
+        </div>
+    </dialog>
     {% else %}
+    <section class="panel ticket">
         {% if has_voted %}
-            <div style="text-align:center; padding: 30px; background: rgba(16,185,129,0.1); border-radius: 15px; margin-bottom: 20px;">
-                <h3 style="color: var(--secondary); margin-top: 0;">✅ Vote Recorded</h3>
-                <p>You have successfully cast your vote.</p>
-                <a href="/receipt" class="nav-link">View Digital Receipt</a>
-            </div>
+        <div class="seal">{{ icon('check',40) }}</div>
+        <h2>Vote recorded</h2><p>You've already voted in this election.</p>
+        <a class="primary" href="/receipt">View receipt {{ icon('arrow') }}</a>
         {% else %}
-            <div style="text-align:center; padding: 30px; background: rgba(239,68,68,0.1); border-radius: 15px; margin-bottom: 20px;">
-                <h3 style="color: var(--danger); margin-top: 0;">⏳ Election Closed</h3>
-                <p>The deadline has passed and voting is now locked.</p>
-            </div>
+        <div class="seal">{{ icon('clock',40) }}</div>
+        <h2>Voting has closed</h2><p>The deadline for this election has passed.</p>
+        <a class="primary" href="/results">View results {{ icon('arrow') }}</a>
         {% endif %}
+    </section>
     {% endif %}
-
-    <div class="footer-link">
-        <a href="/results" style="margin-right: 15px;">Results</a>
-        <a href="/logout">Logout</a>
-    </div>
 </div>
-
-<script>
-let stream = null;
-
-async function startCamera() {
-    try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        document.getElementById('camera-preview').srcObject = stream;
-        document.getElementById('camera-status').style.color = 'var(--secondary)';
-        document.getElementById('camera-status').innerText = 'Camera active.';
-    } catch (err) {
-        console.error("Camera error:", err);
-        document.getElementById('camera-status').innerText = 'Error accessing camera. Please allow permissions.';
-    }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-    if (document.getElementById('vote-form')) {
-        startCamera();
-        
-        document.getElementById('vote-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const video = document.getElementById('camera-preview');
-            const canvas = document.getElementById('camera-canvas');
-            const voterPhotoInput = document.getElementById('voter_photo');
-            
-            if (!stream || !video.videoWidth) {
-                alert("Please allow camera access to submit your vote.");
-                return;
-            }
-
-            // Capture photo
-            canvas.width = Math.min(960, video.videoWidth);
-            canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
-            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-            voterPhotoInput.value = canvas.toDataURL('image/jpeg', 0.8);
-            
-            // Submit form
-            this.submit();
-        });
-    }
-});
-
-function selectCard(element) {
-    document.querySelectorAll('.candidate-card').forEach(card => card.classList.remove('selected'));
-    element.classList.add('selected');
-}
-
-// Live Countdown Logic
-setInterval(async () => {
-    try {
-        const response = await fetch('/api/deadline');
-        const data = await response.json();
-        const display = document.getElementById('countdown');
-        if (!data.deadline) {
-            display.innerText = "No Deadline";
-            return;
-        }
-        
-        const dest = new Date(data.deadline).getTime();
-        const now = new Date().getTime();
-        const diff = dest - now;
-        
-        if (diff <= 0) {
-            display.innerText = "00:00:00";
-            if(data.isOpen === false && document.querySelector('form')) {
-                window.location.reload(); // Reload to hide form securely
-            }
-            return;
-        }
-        
-        const hours = Math.floor((diff) / (1000 * 60 * 60));
-        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const secs = Math.floor((diff % (1000 * 60)) / 1000);
-        display.innerText = `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-    } catch (e) {
-        console.error(e);
-    }
-}, 1000);
-</script>
-
-</body>
-</html>
+{% endblock %}

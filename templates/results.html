@@ -1,39 +1,25 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Election Results</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script>
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-        function toggleTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', currentTheme);
-            localStorage.setItem('theme', currentTheme);
-        }
-    </script>
-</head>
-<body>
-
-<button class="theme-toggle-btn" onclick="toggleTheme()">🌗 Theme</button>
-
-<div class="container" style="max-width: 700px;">
-    <h2>Election results</h2>
+{% extends 'base.html' %}
+{% block title %}Results{% endblock %}
+{% block body %}
+<section class="panel ticket results">
     {% if opened %}
-    <p>Voting is still open. Return after the deadline to see the totals.</p>
+    <div class="seal">{{ icon('clock',38) }}</div>
+    <h1>Voting is still open</h1>
+    <p>Results will appear here when the election closes.</p>
+    <div class="timer">{{ icon('clock') }} Time left <strong id="countdown">…</strong></div>
     {% else %}
     {% set total = results|sum(attribute='votes') %}
-    <p>{{ total }} ballots counted</p>
+    <div class="eyebrow">Final count</div>
+    <h1>Election results</h1>
+    <p>{{ total }} ballot{{ 's' if total != 1 else '' }} counted</p>
     {% for row in results %}
-    <div class="receipt-row">
-        <strong>{{ row.name }}</strong> <span>{{ row.votes }} votes</span>
+    {% set share = (100 * row.votes / (total or 1))|round(1) %}
+    <div class="result">
+        <div><strong>{{ row.name }}</strong><span>{{ row.votes }} vote{{ 's' if row.votes != 1 else '' }} · {{ share }}%</span></div>
+        <div class="track" aria-hidden="true"><div style="width:{{ share }}%"></div></div>
     </div>
-    <progress style="width:100%" value="{{ row.votes }}" max="{{ total or 1 }}" aria-label="{{ row.name }}"></progress>
     {% endfor %}
     {% endif %}
-    <div class="footer-link"><a href="/">Back to home</a></div>
-</div>
-</body>
-</html>
+    <div class="switch"><a href="/">Back to {{ 'dashboard' if session.get('user') == 'admin' else 'ballot' if session.get('user') else 'sign in' }}</a></div>
+</section>
+{% endblock %}

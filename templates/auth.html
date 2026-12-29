@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block body %}
+<section class="auth panel">
+    <div class="poster">
+        <div class="slogan">
+            <div class="eyebrow">Student portal</div>
+            <div class="display">Campus elections</div>
+            <p>Choose your representative and see the results when voting closes.</p>
+        </div>
+        {% include 'illustration.html' %}
+    </div>
+    <div class="auth-content">
+        {% block form %}{% endblock %}
+    </div>
+</section>
+{% endblock %}

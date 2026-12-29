@@ -1,8 +1,8 @@
 Flask==3.0.0
 gunicorn==21.2.0
-deepface
+deepface==0.0.101
 tf-keras
-Flask-Limiter==3.8.0
+cryptography>=43
 Flask-WTF>=1.2,<2
 Pillow>=10
 numpy

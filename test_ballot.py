@@ -1,10 +1,12 @@
 import sqlite3
+import struct
+from cryptography.fernet import Fernet
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from pathlib import Path
-from ballot import initialize, record_vote, Rejected
+from ballot import initialize, record_vote, Rejected, migrate_vectors
 
 
 class BallotTests(unittest.TestCase):
@@ -21,9 +23,10 @@ class BallotTests(unittest.TestCase):
             INSERT INTO candidates VALUES(1,0);
         """)
         initialize(self.db)
+        self.cipher = Fernet(Fernet.generate_key())
 
     def cast(self, user='a', candidate=1, photo=b'test', db=None, **kwargs):
-        opts = dict(extract=lambda p: [1]*128, voting_open=lambda c: True, threshold=.2)
+        opts = dict(cipher=self.cipher, extract=lambda p: [1]*128, voting_open=lambda c: True, threshold=.2)
         opts.update(kwargs)
         return record_vote(db or self.db, user, candidate, photo, **opts)
 
@@ -37,6 +40,28 @@ class BallotTests(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT receipt FROM participation").fetchone(), (receipt,))
         self.assertEqual([r[1] for r in self.db.execute("PRAGMA table_info(participation)")],
                          ['username','receipt','face_vector'])
+
+    def test_encrypted_storage(self):
+        self.cast()
+        data = self.db.execute("SELECT face_vector FROM participation").fetchone()[0]
+        self.assertNotEqual(len(data), 1024)
+        self.assertEqual(len(self.cipher.decrypt(data)), 1024)
+        with self.assertRaises(Rejected):
+            self.cast('b', cipher=Fernet(Fernet.generate_key()))
+        self.assertEqual(self.counts(), (1,1,1))
+
+    def test_legacy_migration(self):
+        plain = struct.pack("<128d", *([1.0]*128))
+        self.db.execute("INSERT INTO participation VALUES ('a','ref',?)", (plain,))
+        self.db.commit()
+        with self.assertRaises(Rejected):
+            self.cast('b')
+        self.assertEqual(migrate_vectors(self.db, self.cipher), 1)
+        self.assertEqual(migrate_vectors(self.db, self.cipher), 0)
+        encrypted = self.db.execute("SELECT face_vector FROM participation").fetchone()[0]
+        self.assertEqual(self.cipher.decrypt(encrypted), plain)
+        with self.assertRaisesRegex(Rejected, 'Duplicate'):
+            self.cast('b')
 
     def test_verification_failure(self):
         for opts in [dict(photo=None),dict(extract=lambda p: 1/0),
