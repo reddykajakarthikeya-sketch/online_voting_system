@@ -38,7 +38,7 @@
             <ul style="list-style: none; padding:0;">
                 {% for c in candidates %}
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--container-bg); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 8px;">
-                    <div><img src="{{ url_for('static', filename=c.avatar_file) }}" style="width:24px; height:24px; border-radius:50%; vertical-align:middle; margin-right:8px;"><strong>{{ c.name }}</strong></div>
+                    <div><img src="{{ url_for('static', filename="default.svg" if c.avatar_file == "default.png" else c.avatar_file) }}" style="width:24px; height:24px; border-radius:50%; vertical-align:middle; margin-right:8px;"><strong>{{ c.name }}</strong></div>
                     {% if opened and not count %}<form action="/admin/candidate/delete/{{ c.id }}" method="POST" style="margin:0;" onsubmit="return confirm('Delete candidate permanently?');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn-revoke" style="padding: 4px 8px; font-size: 0.8rem;">Delete</button>
@@ -56,8 +56,8 @@
         <!-- Settings Panel -->
         <div style="flex: 1; min-width: 280px; background: var(--input-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color);">
             <h3 style="margin-top:0;">⏳ Election Deadline</h3>
-            <p style="font-size: 0.9rem; color: var(--text-secondary);">Server local time. Set before the first vote.</p>
-            {% if opened and not count %}<form action="/admin/settings/deadline" method="POST">
+            <p style="font-size: 0.9rem; color: var(--text-secondary);">Server local time. You can change the deadline while voting is open.</p>
+            {% if opened or not count %}<form action="/admin/settings/deadline" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="datetime-local" name="deadline" value="{{ deadline }}" required>
                 <button type="submit">Update Timer</button>
@@ -67,7 +67,14 @@
 
 
     <h3>Turnout · {{ count }} ballot{{ 's' if count != 1 else '' }} recorded</h3>
-    {% if count or not opened %}<p>Settings locked. Deadline (server time) {{ deadline }}</p>{% endif %}
+    {% if count %}<p>Candidate list locked. Deadline (server time) {{ deadline }}</p>{% endif %}
+    {% if history %}
+    <details><summary>Recent deadline changes</summary>
+        <ul>{% for change in history %}
+            <li>{{ change.changed_at }} · {{ change.previous }} → {{ change.updated }}</li>
+        {% endfor %}</ul>
+    </details>
+    {% endif %}
     <div class="footer-link">
         <a href="/admin/export">Download turnout CSV</a> ·
         <a href="/results">Results</a> · <a href="/logout">Log out</a>

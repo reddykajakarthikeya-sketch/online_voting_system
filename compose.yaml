@@ -4,6 +4,7 @@ services:
     ports:
       - "127.0.0.1:5000:5000"
     environment:
+      VOTING_VECTOR_KEY: ${VOTING_VECTOR_KEY:?Set VOTING_VECTOR_KEY in .env}
       FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:?Set FLASK_SECRET_KEY in .env}
       VOTING_ADMIN_PASSWORD: ${VOTING_ADMIN_PASSWORD:?Set VOTING_ADMIN_PASSWORD in .env}
     volumes:

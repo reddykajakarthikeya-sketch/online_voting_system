@@ -17,8 +17,13 @@ def extract_face(data_url):
 
     from deepface import DeepFace
 
-    faces = DeepFace.represent(img_path=frame, model_name="Facenet",
-                               detector_backend="opencv", enforce_detection=True)
-    if len(faces) != 1:
-        raise ValueError("Expected exactly one face")
-    return faces[0]["embedding"]
+    faces = DeepFace.extract_faces(
+        img_path=frame, detector_backend="opencv", enforce_detection=True,
+        color_face="bgr", normalize_face=False, anti_spoofing=True,
+    )
+    if len(faces) != 1 or faces[0].get("is_real") is not True:
+        raise ValueError("Expected one live face")
+    # Use the same checked crop, without a second face selection.
+    result = DeepFace.represent(img_path=faces[0]["face"], model_name="Facenet",
+                                detector_backend="skip")
+    return result[0]["embedding"]

@@ -1,5 +1,6 @@
 """Single-election prototype. Use a dedicated SQLite connection per request."""
 import math
+from cryptography.fernet import InvalidToken
 import secrets
 import struct
 
@@ -17,6 +18,29 @@ def initialize(conn):
     )""")
 
 
+def migrate_vectors(conn, cipher):
+    """Upgrade old v2 rows in one transaction, validating encrypted rows too."""
+    conn.execute("BEGIN IMMEDIATE")
+    with conn:
+        count = 0
+        for user, data in conn.execute("SELECT username, face_vector FROM participation").fetchall():
+            if len(data) == struct.calcsize("<128d"):
+                normalize(struct.unpack("<128d", data))
+                conn.execute("UPDATE participation SET face_vector=? WHERE username=?",
+                             (cipher.encrypt(data), user))
+                count += 1
+            else:
+                unpack_vector(cipher, data)
+        return count
+
+
+def unpack_vector(cipher, data):
+    try:
+        return normalize(struct.unpack("<128d", cipher.decrypt(data)))
+    except (InvalidToken, ValueError, struct.error) as exc:
+        raise Rejected("Stored verification data unavailable. Contact the administrator.") from exc
+
+
 def normalize(values):
     vector = tuple(float(v) for v in values)
     length = math.hypot(*vector)
@@ -25,7 +49,7 @@ def normalize(values):
     return tuple(v / length for v in vector)
 
 
-def record_vote(conn, username, candidate_id, photo, *, extract, voting_open, threshold):
+def record_vote(conn, username, candidate_id, photo, *, cipher, extract, voting_open, threshold):
     """extract returns a single validated Facenet embedding or raises.
     voting_open must check the current election status using conn.
     threshold is the configured maximum cosine distance for a duplicate.
@@ -51,12 +75,12 @@ def record_vote(conn, username, candidate_id, photo, *, extract, voting_open, th
         if changed.rowcount != 1:
             raise Rejected("Ineligible or already voted")
         for (stored,) in conn.execute("SELECT face_vector FROM participation"):
-            past = normalize(struct.unpack("<128d", stored))
+            past = unpack_vector(cipher, stored)
             if 1 - math.fsum(a*b for a, b in zip(vector, past)) <= threshold:
                 raise Rejected("Duplicate face")
         receipt = secrets.token_hex(16)
         conn.execute("INSERT INTO participation VALUES (?,?,?)",
-                     (username, receipt, struct.pack("<128d", *vector)))
+                     (username, receipt, cipher.encrypt(struct.pack("<128d", *vector))))
         updated = conn.execute(
             "UPDATE candidates SET votes=votes+1 WHERE id=?", (candidate_id,)
         )

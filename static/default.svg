@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Candidate">
+  <rect width="100" height="100" rx="50" fill="#e1e7fe"/>
+  <circle cx="50" cy="36" r="19" fill="#4451a1"/>
+  <path d="M15 86a36 30 0 0 1 70 0 50 50 0 0 1-70 0" fill="#4451a1"/>
+</svg>

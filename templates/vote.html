@@ -46,7 +46,7 @@
             {% for candidate in candidates %}
             <label class="candidate-card" onclick="selectCard(this)">
                 <input type="radio" name="candidate" value="{{ candidate.id }}" required>
-                <img src="{{ url_for('static', filename=candidate.avatar_file) }}" alt="{{ candidate.name }}">
+                <img src="{{ url_for('static', filename="default.svg" if candidate.avatar_file == "default.png" else candidate.avatar_file) }}" alt="{{ candidate.name }}">
                 <span style="font-weight: bold; font-size: 1.1rem;">{{ candidate.name }}</span>
             </label>
             {% endfor %}
@@ -54,7 +54,7 @@
 
         <div style="margin-bottom: 20px; text-align: center;">
             <label style="display: block; margin-bottom: 10px; font-weight: bold;">Face check required</label>
-            <p>For duplicate detection, this demo stores a biometric vector with your account until the demo database is removed. Use only consenting demo participants.</p>
+            <p>For duplicate detection, this demo checks for spoofing and stores an encrypted biometric vector with your account until the demo database is removed. Use only consenting demo participants.</p>
             <video id="camera-preview" autoplay playsinline style="width: 100%; max-width: 300px; border-radius: 10px; border: 2px solid var(--border-color);"></video>
             <canvas id="camera-canvas" style="display: none;"></canvas>
             <input type="hidden" name="voter_photo" id="voter_photo">

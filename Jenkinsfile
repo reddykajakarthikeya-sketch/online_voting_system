@@ -20,6 +20,16 @@ pipeline {
             }
         }
 
+        stage('Team Changes') {
+            steps {
+                echo '===== TEAM CONTRIBUTIONS ====='
+                bat '''
+                git log --all --date=short --pretty=format:"%%h | %%an | %%ad | %%s"
+                '''
+                echo '===== END TEAM CONTRIBUTIONS ====='
+            }
+        }
+
         stage('Environment Validation') {
             steps {
                 echo 'Validating build environment and installed tools...'

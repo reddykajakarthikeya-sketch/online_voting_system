@@ -1,6 +1,8 @@
 import unittest
 import os
 import tempfile
+from cryptography.fernet import Fernet
+from datetime import datetime, timedelta
 from unittest.mock import patch
 from contextlib import closing
 from test_ballot import BallotTests  # Include transaction cases in Jenkins discovery.
@@ -18,8 +20,8 @@ class OnlineVotingSystemTests(unittest.TestCase):
             self.server = server
             self.enterContext(patch.object(server, "DB_PATH", path))
             self.enterContext(patch.dict(server.app.config, TESTING=True, WTF_CSRF_ENABLED=False))
-            server.limiter.reset()
             server.init_db()
+        self.enterContext(patch.dict(os.environ, VOTING_VECTOR_KEY=Fernet.generate_key().decode()))
         self.client = server.app.test_client()
 
     def test_app_compilation(self):
@@ -79,17 +81,59 @@ class OnlineVotingSystemTests(unittest.TestCase):
         frame = io.BytesIO()
         Image.new('RGB', (40, 32)).save(frame, 'JPEG')
         photo = 'data:image/jpeg;base64,' + base64.b64encode(frame.getvalue()).decode()
-        represent = Mock()
-        model = SimpleNamespace(DeepFace=SimpleNamespace(represent=represent))
+        detect = Mock()
+        represent = Mock(return_value=[{'embedding': [1]*128}])
+        model = SimpleNamespace(DeepFace=SimpleNamespace(extract_faces=detect, represent=represent))
         with patch.dict(sys.modules, deepface=model):
-            for faces in ([], [{}, {}]):
-                represent.return_value = faces
+            for faces in ([], [{}, {}], [{}], [{'is_real': False}]):
+                detect.return_value = faces
                 with self.assertRaises(ValueError):
                     self.server.extract_face(photo)
-            represent.return_value = [{'embedding': [1]*128}]
+            represent.assert_not_called()
+            crop = object()
+            detect.return_value = [{'is_real': True, 'face': crop}]
             self.assertEqual(self.server.extract_face(photo), [1]*128)
-            self.assertTrue(represent.call_args.kwargs['enforce_detection'])
-            self.assertEqual(represent.call_args.kwargs['img_path'].shape, (32, 40, 3))
+            self.assertTrue(detect.call_args.kwargs['enforce_detection'])
+            self.assertTrue(detect.call_args.kwargs['anti_spoofing'])
+            self.assertEqual(detect.call_args.kwargs['img_path'].shape, (32, 40, 3))
+            self.assertIs(represent.call_args.kwargs['img_path'], crop)
+
+    def test_missing_key(self):
+        self.voter()
+        with patch.dict(os.environ, VOTING_VECTOR_KEY=''):
+            res = self.client.post('/cast_vote', data=dict(candidate=1, voter_photo='test'))
+            self.assertEqual(res.status_code, 503)
+        with closing(self.server.get_db_connection()) as db:
+            self.assertEqual(db.execute('SELECT SUM(votes) FROM candidates').fetchone()[0], 0)
+
+    def test_rate_limits(self):
+        for _ in range(5):
+            client = self.server.app.test_client()
+            self.assertEqual(client.post('/login', data=dict(username='demo', password='x')).status_code, 302)
+        blocked = self.client.post('/login', data=dict(username='demo', password='x'))
+        self.assertEqual(blocked.status_code, 429)
+        self.assertGreater(int(blocked.headers['Retry-After']), 0)
+        with closing(self.server.get_db_connection()) as db, db:
+            db.execute('UPDATE request_limits SET expires=0')
+        self.assertEqual(self.client.post('/login', data=dict(username='demo', password='x')).status_code, 302)
+
+    def test_adjust_deadline(self):
+        with closing(self.server.get_db_connection()) as db:
+            remaining = self.server.deadline(db) - datetime.now()
+            self.assertTrue(timedelta(hours=23) < remaining <= timedelta(days=1))
+        self.voter()
+        with patch.object(self.server, 'extract_face', return_value=[1]*128):
+            self.assertEqual(self.client.post('/cast_vote', data=dict(candidate=1, voter_photo='frame')).location, '/receipt')
+        with self.client.session_transaction() as session:
+            session['user'] = 'admin'
+        end = (datetime.now() + timedelta(hours=2)).isoformat(timespec='minutes')
+        self.assertIn(b'Update Timer', self.client.get('/admin').data)
+        self.assertEqual(self.client.post('/admin/settings/deadline', data=dict(deadline=end)).status_code, 302)
+        self.assertIn(b'Recent deadline changes', self.client.get('/admin').data)
+        with closing(self.server.get_db_connection()) as db, db:
+            self.assertEqual(self.server.deadline(db), datetime.fromisoformat(end))
+            db.execute("UPDATE settings SET value='2000-01-01T00:00' WHERE key='election_deadline'")
+        self.assertEqual(self.client.post('/admin/settings/deadline', data=dict(deadline=end)).status_code, 409)
 
     def test_admin_settings(self):
         with self.client.session_transaction() as session:
@@ -98,6 +142,10 @@ class OnlineVotingSystemTests(unittest.TestCase):
         self.assertEqual(self.client.post('/admin/settings/deadline', data={'deadline':'invalid'}).status_code, 400)
         self.assertEqual(self.client.post('/admin/candidate/add', data={'name':'Example'}).status_code, 302)
         self.assertIn(b'Example', self.client.get('/admin').data)
+        self.assertIn(b'default.svg', self.client.get('/admin').data)
+        response = self.client.get('/static/default.svg')
+        self.assertEqual(response.status_code, 200)
+        response.close()
 
     def test_access(self):
         self.assertEqual(self.client.get('/admin/export').status_code, 403)
