@@ -1,0 +1,28 @@
+name: Ballot checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test dependencies without camera models
+        run: |
+          grep -Ev '^(deepface|tf-keras|gunicorn)' requirements.txt > /tmp/ballot-tests.txt
+          python -m pip install -r /tmp/ballot-tests.txt
+      - run: python scripts/run_tests.py
+      - run: node --check static/script.js
+      - name: Validate deployment configuration
+        env:
+          VOTING_ADMIN_PASSWORD: ci-placeholder
+          VOTING_VECTOR_KEY: ci-placeholder
+          FLASK_SECRET_KEY: ci-placeholder
+          VOTING_DOMAIN: ballot.example.org
+        run: docker compose -f compose.yaml -f compose.https.yaml config --quiet

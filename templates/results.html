@@ -2,6 +2,7 @@
 {% block title %}Results{% endblock %}
 {% block body %}
 <section class="panel ticket results">
+    <h2>{{ title }}</h2>
     {% if opened %}
     <div class="seal">{{ icon('clock',38) }}</div>
     <h1>Voting is still open</h1>
@@ -19,6 +20,15 @@
         <div class="track" aria-hidden="true"><div style="width:{{ share }}%"></div></div>
     </div>
     {% endfor %}
+    {% endif %}
+    {% if archives %}
+    <details><summary>Election history</summary>
+        <p><a href="/results">Current election</a></p>
+        {% for item in archives %}
+        <p><a href="/results?round={{ item.id }}">{{ item.title }} · {{ item.deadline[:10] }}</a>
+        {% if item.participated %} · <a href="/receipt?round={{ item.id }}">Receipt</a>{% endif %}</p>
+        {% endfor %}
+    </details>
     {% endif %}
     <div class="switch"><a href="/">Back to {{ 'dashboard' if session.get('user') == 'admin' else 'ballot' if session.get('user') else 'sign in' }}</a></div>
 </section>

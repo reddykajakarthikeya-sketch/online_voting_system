@@ -1,0 +1,3 @@
+{$VOTING_DOMAIN} {
+    reverse_proxy voting:5000
+}

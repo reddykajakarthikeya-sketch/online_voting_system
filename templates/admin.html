@@ -3,7 +3,7 @@
 {% block body %}
 <div class="workspace">
     <div class="heading">
-        <div><div class="eyebrow">Administration</div><h1>Election dashboard</h1></div>
+        <div><div class="eyebrow">{{ current.election_name }}</div><h1>Election dashboard</h1></div>
         <a href="/admin/export" class="secondary">{{ icon('download') }} Export turnout</a>
     </div>
     <div class="columns">
@@ -15,7 +15,7 @@
                 {{ avatar(c) }}<strong>{{ c.name }}</strong>
                 {% if opened and not count and candidates|length > 1 %}
                 <form method="post" action="/admin/candidate/delete/{{ c.id }}" class="remove">
-                    {{ token() }}
+                    {{ token() }}<input type="hidden" name="election_id" value="{{ current.election_id }}">
                     <button class="round" aria-label="Remove {{ c.name }}">{{ icon('trash',18) }}</button>
                 </form>
                 {% endif %}
@@ -23,11 +23,21 @@
             {% endfor %}
             {% if opened and not count %}
             <form action="/admin/candidate/add" method="post" class="add">
-                {{ token() }}
+                {{ token() }}<input type="hidden" name="election_id" value="{{ current.election_id }}">
                 <input name="name" placeholder="Candidate name" maxlength="80" aria-label="Candidate name" required>
                 <button class="secondary">{{ icon('plus',17) }} Add</button>
             </form>
             {% endif %}
+            <details>
+                <summary>Add eligible students</summary>
+                <form method="post" action="/admin/students">
+                    {{ token() }}
+                    <label>One roll number and college email per line
+                        <textarea required name="roster" rows="5" placeholder="STU001,student@college.example"></textarea>
+                    </label>
+                    <button class="primary">Add to student roster</button>
+                </form>
+            </details>
         </section>
         <div class="stack">
             <section class="turnout">
@@ -35,10 +45,23 @@
                 <h2>{{ count }} ballot{{ 's' if count != 1 else '' }} recorded</h2>
             </section>
             <section class="panel pane">
+                <h2>Student turnout</h2>
+                <label>View counts as
+                    <select id="units"><option value="counts">Students</option><option value="percent">Percentage</option></select>
+                </label>
+                {% for label, value in [('Verified accounts',verified), ('Ballots from verified accounts',verified_votes)] %}
+                <div class="result">
+                    <div><strong>{{ label }}</strong><span data-share="{{ ((value * 100 / total)|round(1)|string ~ '%') if total else 'No roster' }}">{{ value }} / {{ total }}</span></div>
+                    <div class="track" aria-hidden="true"><div style="width:{{ 100*value/(total or 1) }}%"></div></div>
+                </div>
+                {% endfor %}
+                {% if count > verified_votes %}<p>{{ count - verified_votes }} earlier ballots have no linked student record.</p>{% endif %}
+            </section>
+            <section class="panel pane">
                 <h2>Election deadline</h2>
                 {% if opened or not count %}
                 <form action="/admin/settings/deadline" method="post">
-                    {{ token() }}
+                    {{ token() }}<input type="hidden" name="election_id" value="{{ current.election_id }}">
                     <label>Server local time<input type="datetime-local" name="deadline" value="{{ deadline }}" required></label>
                     <button class="primary">{{ icon('clock',18) }} Update deadline</button>
                 </form>
@@ -53,5 +76,16 @@
             </section>
         </div>
     </div>
+    {% if not opened %}
+    <form class="panel pane next" method="post" action="/admin/next">
+        <h2>Start another election</h2>
+        {{ token() }}<input type="hidden" name="election_id" value="{{ current.election_id }}">
+        <label>Election name<input name="title" required maxlength="80"></label>
+        <label>New candidates, one per line<textarea name="candidates" rows="3" required></textarea></label>
+        <label>New deadline (server time)<input type="datetime-local" name="deadline" required></label>
+        <label><input type="checkbox" name="confirm" required> Archive results and receipts, remove old face vectors and reset voting for the same student roster.</label>
+        <button class="primary">Archive and start election</button>
+    </form>
+    {% endif %}
 </div>
 {% endblock %}

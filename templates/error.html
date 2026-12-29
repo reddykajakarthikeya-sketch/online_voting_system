@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<section class="panel ticket">
+    <div class="eyebrow">Ballot · {{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p role="alert">{{ detail or {
+        400:'This form is invalid or has expired. Reopen the page and check your entries.',
+        403:'Your account does not have access to this page.',
+        404:'This page could not be found.',
+        409:'Election settings changed or are locked. Refresh before trying again.',
+        413:'The upload was too large. Try a smaller file or lower camera resolution.',
+        429:'Please wait before trying again.',
+        503:'Voting is temporarily unavailable. Ask the administrator to check the election configuration.'
+    }.get(code, 'Please return to the portal and try again.') }}</p>
+    {% if retry %}<p>Try again in {{ retry }} seconds.</p>{% endif %}
+    <a class="primary" href="/">Return to portal {{ icon('arrow') }}</a>
+</section>
+{% endblock %}

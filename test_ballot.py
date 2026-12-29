@@ -34,6 +34,22 @@ class BallotTests(unittest.TestCase):
         return self.db.execute("""SELECT (SELECT SUM(voted) FROM users),
             (SELECT COUNT(*) FROM participation), (SELECT SUM(votes) FROM candidates)""").fetchone()
 
+    def test_cached_block_tracks_key_and_data(self):
+        from ballot import check_duplicate, normalize
+        ref = normalize([1.0]+[0.0]*127)
+        other = normalize([0.0,1.0]+[0.0]*126)
+        encode = lambda v: self.cipher.encrypt(struct.pack("<128d", *v))
+        self.db.executemany("INSERT INTO participation VALUES(?,?,?)",
+                            [(str(i),str(i),encode(ref)) for i in range(128)])
+        check_duplicate(self.db, self.cipher, other, .4)
+        with self.assertRaisesRegex(Rejected, 'Duplicate'):
+            check_duplicate(self.db, self.cipher, ref, .4)
+        with self.assertRaisesRegex(Rejected, 'unavailable'):
+            check_duplicate(self.db, Fernet(Fernet.generate_key()), other, .4)
+        self.db.execute("UPDATE participation SET face_vector=? WHERE username='0'", (encode(other),))
+        with self.assertRaisesRegex(Rejected, 'Duplicate'):
+            check_duplicate(self.db, self.cipher, other, .4)
+
     def test_receipt(self):
         receipt = self.cast()
         self.assertEqual(self.counts(), (1,1,1))
